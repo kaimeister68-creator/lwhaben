@@ -75,6 +75,9 @@ export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "reg
   }
   if (rate === 1900) return "USt19";
   if (rate === 700) return "USt7";
+  // § 24 UStG: Durchschnittssatz der Landwirtschaft (7,8 %) bzw. der Forstwirtschaft (5,5 %)
+  if (rate === 780) return "USt78";
+  if (rate === 550) return "USt55";
   // Regulär zu 0 % ist der Nullsatz für Photovoltaik nach § 12 Abs. 3 UStG, Kz 87 (#3407)
   if (rate === 0) return "USt0";
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
@@ -84,6 +87,8 @@ export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "reg
 export function vatRate(rate: BasisPoints): Exclude<TaxRate, 0> {
   if (rate === 1900) return 1900;
   if (rate === 700) return 700;
+  if (rate === 780) return 1900;
+  if (rate === 550) return 700;
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
 }
 
