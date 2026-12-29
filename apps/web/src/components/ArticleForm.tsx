@@ -17,6 +17,7 @@ import { ArticleDiscountFields, type DiscountRow, parseArticleDiscounts } from "
 import { ArticleRequiredFields, parseRequiredFields, requiredFieldRows } from "./ArticleRequiredFields.tsx";
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import { Field } from "./Field.tsx";
+import {type TaxRate } from "@haben/core";
 
 type Article = Awaited<ReturnType<typeof getArticles>>[number];
 
@@ -26,10 +27,12 @@ export type ArticlePrefill = Partial<
 >;
 
 const RATES = [
-  [1900, "19 %"],
-  [700, "7 %"],
-  [0, "0 %"],
-] as const;
+        [1900, "19 %"],
+        [780, "7,8 % (§ 24)"],
+        [700, "7 %"],
+        [550, "5,5 % (§ 24)"],
+        [0, "0 %"],
+      ] as const;
 
 function articleValues(form: FormData, price: number, kosten: { arbeitskosten: boolean; arbeitsanteil: Arbeitsanteil | null }, requiredFields: string[]) {
   const text = (name: string) => String(form.get(name) ?? "").trim();
@@ -41,7 +44,7 @@ function articleValues(form: FormData, price: number, kosten: { arbeitskosten: b
     detailEn: text("detailEn"),
     unit: text("unit"),
     unitPrice: price,
-    taxRate: Number(text("taxRate")) as 1900 | 700 | 0,
+    taxRate: Number(text("taxRate")) as TaxRate,
     priceIncludesTax: text("priceMode") === "brutto",
     ...kosten,
     note: text("note"),

@@ -20,7 +20,9 @@ import { useVertrieb } from "../lib/use-rolle.tsx";
 
 export const STEUERSAETZE = [
   { value: "1900", label: "19 %" },
+  { value: "780", label: "7,8 % (§ 24)" },
   { value: "700", label: "7 %" },
+  { value: "550", label: "5,5 % (§ 24)" },
   { value: "0", label: "0 %" },
 ];
 
@@ -173,7 +175,7 @@ export function LineZahlen({
             value={String(fixedRate ?? line.taxRate)}
             options={STEUERSAETZE}
             disabled={fixedRate !== null}
-            onChange={(rate) => update({ taxRate: Number(rate) as 1900 | 700 | 0 })}
+            onChange={(rate) => update({ taxRate: Number(rate) as LineState["taxRate"] })}
           />
         )}
       </Field>

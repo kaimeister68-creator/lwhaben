@@ -7,7 +7,11 @@ import { discountBasis, discountedLineAmount, netOf, splitDocumentDiscount, type
 /** Mengen als ganze Tausendstel: 152 Std. = 152000, 0,5 Tage = 500. */
 export type Millis = Einheit<"Millis">;
 
-export const TAX_RATES = [1900, 700, 0] as const;
+/**
+ * Steuersätze in Basispunkten. 780 (7,8 %) und 550 (5,5 %) sind die Durchschnittssätze des § 24 UStG für landwirtschaftliche
+ * und forstwirtschaftliche Betriebe; sie gelten auch bei Ausgangsrechnungen (#689).
+ */
+export const TAX_RATES = [1900, 700, 0, 780, 550] as const;
 
 /** Unterstützte Steuersätze in Basispunkten */
 export type TaxRate = (typeof TAX_RATES)[number];

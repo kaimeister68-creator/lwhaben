@@ -83,8 +83,8 @@ export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "reg
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
 }
 
-/** Steuersatz mit eigenem Umsatzsteuer- und Vorsteuerkonto */
-export function vatRate(rate: BasisPoints): Exclude<TaxRate, 0> {
+/** Steuersatz mit eigenem Umsatzsteuer- und Vorsteuerkonto; 7,8 % und 5,5 % laufen auf die Konten von 19 % bzw. 7 % */
+export function vatRate(rate: BasisPoints): 1900 | 700 {
   if (rate === 1900) return 1900;
   if (rate === 700) return 700;
   if (rate === 780) return 1900;

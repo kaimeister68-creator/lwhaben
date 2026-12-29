@@ -2,9 +2,10 @@ import type { BasisPoints } from "./money.ts";
 import { formatPercent, parsePercent } from "./skonto.ts";
 
 /*
- * Steuersatz am Eingangsbeleg (#696): die Vorgaben, die zum Leistungsdatum galten, und ein eigener Satz von 0,01 bis 25 %,
+ * Vorgaben, die zum Leistungsdatum galten, und ein eigener Satz von 0,01 bis 25 %,
  * etwa der Durchschnittssatz eines Land- oder Forstwirts nach § 24 UStG (7,8 % seit 2025, Forstwirtschaft 5,5 %).
- * Ausgangsrechnungen, Kassenbuch, Direktbuchung, Dauerbelege und Importe bleiben vorerst bei 19, 7 und 0 % (#2171).
+ * Bei Ausgangsrechnungen sind 7,8 % und 5,5 % zusätzlich als feste Sätze wählbar (#689); das Feld bleibt für einen
+ * eigenen Satz bis 25 % erhalten.
  */
 
 /** Art einer Vorgabe; sie gibt der Zeile in der Auswahl ihren Namen */

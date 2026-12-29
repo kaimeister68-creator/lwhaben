@@ -52,7 +52,7 @@ export const articleInputSchema = z.object({
   /** Feste oder eigene Einheit (#748); ob es sie gibt, prüft assertKnownUnit beim Speichern */
   unit: z.string().trim().min(1, "Einheit fehlt").max(UNIT_LABEL_MAX),
   unitPrice: inCents(z.int()),
-  taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0)])),
+  taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0), z.literal(780), z.literal(550)])),
   /** Preis inklusive Umsatzsteuer; beim Einfügen in eine Rechnung mit anderem Preismodus umgerechnet */
   priceIncludesTax: z.boolean().default(false),
   /** Vorgabe für die Position: Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712) */

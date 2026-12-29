@@ -78,6 +78,8 @@ interface Ziel {
 const BEMESSUNG: Record<string, Ziel> = {
   USt19: { feld: "kz81", seite: "haben" },
   USt7: { feld: "kz86", seite: "haben" },
+  USt78: { feld: "kz81", seite: "haben" },
+  USt55: { feld: "kz86", seite: "haben" },
   USt0: { feld: "kz87", seite: "haben" },
   RC: { feld: "kz21", seite: "haben" },
   RC13bBau: { feld: "kz60", seite: "haben" },

@@ -55,8 +55,8 @@ export function validateForFormat(doc: InvoiceDocument): string[] {
     if (!code) problems.push(`Einheit „${line.unit}“ hat keinen Code für die E-Rechnung`);
     else if (!UNIT_CODES.has(code)) problems.push(`Code „${code}“ der Einheit „${line.unit}“ steht nicht in UN/ECE Rec. 20/21`);
   }
-  if (doc.totals.taxes.some((t) => t.rate !== 1900 && t.rate !== 700 && t.rate !== 0)) {
-    problems.push("Nur Steuersätze 19 %, 7 % und 0 % werden unterstützt");
+  if (doc.totals.taxes.some((t) => ![1900, 700, 0, 780, 550].includes(t.rate))) {
+    problems.push("Nur Steuersätze 19 %, 7 %, 5,5 %, 7,8 % und 0 % werden unterstützt");
   }
   if (isCreditNote(doc) && !doc.corrects) problems.push("Bezug zur ursprünglichen Rechnung fehlt");
   problems.push(

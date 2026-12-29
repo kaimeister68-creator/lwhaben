@@ -7,6 +7,8 @@ import {
   planProblem,
   quoteLineKindProblem,
   QUOTE_VALID_DAYS,
+  type PriceMode,
+  type TaxRate,
   type UnitLabel,
   quoteInvoiceProblem,
   finalAbschlaege,
@@ -211,7 +213,7 @@ function abschlagPosition(quote: Quote, lines: QuoteLine[], choices: number[]) {
     quantity: 1000,
     unit: "Psch." as UnitLabel,
     unitPrice: 0,
-    taxRate: (main?.rate ?? 0) as 1900 | 700 | 0,
+    taxRate: (main?.rate ?? 0) as TaxRate,
   };
 }
 
@@ -223,7 +225,7 @@ const positionAus = (line: Omit<QuoteLine, "net">) => ({
   quantity: line.quantity,
   unit: line.unit as UnitLabel,
   unitPrice: line.unitPrice,
-  taxRate: line.taxRate as 1900 | 700 | 0,
+  taxRate: line.taxRate as TaxRate,
   ...lineDiscountOf(line),
   ...arbeitskostenFelder(line),
   ...lineLayout(line),

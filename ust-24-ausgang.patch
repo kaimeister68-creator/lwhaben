@@ -1,0 +1,418 @@
+diff --git a/apps/web/src/components/InvoiceEditorLineRow.tsx b/apps/web/src/components/InvoiceEditorLineRow.tsx
+index 5c95e24..d6eb05e 100644
+--- a/apps/web/src/components/InvoiceEditorLineRow.tsx
++++ b/apps/web/src/components/InvoiceEditorLineRow.tsx
+@@ -20,7 +20,9 @@ import { useVertrieb } from "../lib/use-rolle.tsx";
+ 
+ export const STEUERSAETZE = [
+   { value: "1900", label: "19 %" },
++  { value: "780", label: "7,8 % (§ 24)" },
+   { value: "700", label: "7 %" },
++  { value: "550", label: "5,5 % (§ 24)" },
+   { value: "0", label: "0 %" },
+ ];
+ 
+@@ -173,7 +175,7 @@ export function LineZahlen({
+             value={String(fixedRate ?? line.taxRate)}
+             options={STEUERSAETZE}
+             disabled={fixedRate !== null}
+-            onChange={(rate) => update({ taxRate: Number(rate) as 1900 | 700 | 0 })}
++            onChange={(rate) => update({ taxRate: Number(rate) as LineState["taxRate"] })}
+           />
+         )}
+       </Field>
+diff --git a/apps/web/src/components/RecurringLines.tsx b/apps/web/src/components/RecurringLines.tsx
+index 8c4fd00..3c437a2 100644
+--- a/apps/web/src/components/RecurringLines.tsx
++++ b/apps/web/src/components/RecurringLines.tsx
+@@ -1,4 +1,10 @@
+-import { type Arbeitsanteil, type Discount, parseEuro, parseQuantity } from "@haben/core";
++import {
++  type Arbeitsanteil,
++  type Discount,
++  parseEuro,
++  parseQuantity,
++  type TaxRate,
++} from "@haben/core";
+ import type { ReactNode } from "react";
+ import {
+   emptyLine,
+@@ -25,7 +31,7 @@ import { KindTag } from "./QuoteLines.tsx";
+ export type { LineState } from "../lib/editor-lines.ts";
+ 
+ // Serie und direkte Auftragsbestätigung teilen die Position. Einen Positionsrabatt gibt es nur im Auftrag.
+-export type Rate = 1900 | 700 | 0;
++export type Rate = TaxRate;
+ 
+ export type RecurringLine = PositionsKostenstellen & {
+   description: string;
+diff --git a/apps/web/src/components/invoice-editor-figures.ts b/apps/web/src/components/invoice-editor-figures.ts
+index c9e56ca..a289d45 100644
+--- a/apps/web/src/components/invoice-editor-figures.ts
++++ b/apps/web/src/components/invoice-editor-figures.ts
+@@ -24,6 +24,7 @@ import {
+   type InvoiceTotals,
+   type PriceMode,
+   type TaxBreakdown,
++  type TaxRate,
+   type UnitLabel,
+   usesCustomerNumber,
+   befreiungFehlt,
+@@ -72,7 +73,7 @@ export function editorLines(state: InvoiceEditorState) {
+         quantity: 1000,
+         unit: "Psch." as UnitLabel,
+         unitPrice: -(grossPrices ? r.base + r.tax : r.base),
+-        taxRate: r.rate as 1900 | 700 | 0,
++        taxRate: r.rate as TaxRate,
+         valid: true,
+         deductionOf: a.id,
+       })),
+diff --git a/apps/web/src/components/invoice-editor-types.ts b/apps/web/src/components/invoice-editor-types.ts
+index 88e55b1..745c605 100644
+--- a/apps/web/src/components/invoice-editor-types.ts
++++ b/apps/web/src/components/invoice-editor-types.ts
+@@ -12,6 +12,7 @@ import type {
+   TaxTreatment,
+   OutgoingTaxDetails,
+   TaxBreakdown,
++  TaxRate,
+   VatTerritory,
+ } from "@haben/core";
+ import type { ReactNode, RefObject } from "react";
+@@ -228,5 +229,5 @@ export type InvoiceEditorProps = {
+    */
+   attachments?: (aufklappen: Aufklappen, stand: EntwurfsStand, lieferschein: LieferscheinBezug | null) => ReactNode;
+   /** Nur ältere Korrekturentwürfe einer Schlussrechnung behalten ihre übernommenen Abzüge */
+-  keptDeductions?: { description: string; quantity: number; unit: string; unitPrice: number; taxRate: 1900 | 700 | 0; deductionOf: string }[];
++  keptDeductions?: { description: string; quantity: number; unit: string; unitPrice: number; taxRate: TaxRate; deductionOf: string }[];
+ };
+diff --git a/apps/web/src/lib/editor-lines.ts b/apps/web/src/lib/editor-lines.ts
+index 55273be..9052448 100644
+--- a/apps/web/src/lib/editor-lines.ts
++++ b/apps/web/src/lib/editor-lines.ts
+@@ -22,6 +22,7 @@ import {
+   type Discount,
+   type InvoiceLineInput,
+   type QuoteLineKind,
++  type TaxRate,
+ } from "@haben/core";
+ import type { ArticleOption } from "../components/ArticleCombobox.tsx";
+ import { mitWertenAus, ohnePflichtwerte, ohneVorgabe, vergleichbar } from "./pflichtfelder.ts";
+@@ -37,7 +38,7 @@ export interface LineState extends PositionsKostenstellen {
+   quantity: string;
+   unit: string;
+   unitPrice: string;
+-  taxRate: 1900 | 700 | 0;
++  taxRate: TaxRate;
+   /** Positionsrabatt wie eingegeben, „10 %“ oder „50,00“ */
+   discount: string;
+   /** Beim Einfügen übernommener Betrag je Einheit, bis der Rabatt von Hand geändert wird. */
+@@ -230,7 +231,7 @@ export function toLineState(line: EditorLine): LineState {
+ }
+ 
+ /** Leere Zeile mit Einheit und Satz der letzten */
+-export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => ({
++export const emptyLine = (unit: string, taxRate: TaxRate): LineState => ({
+   key: newLineKey(),
+   description: "",
+   detail: "",
+diff --git a/apps/web/src/server/modules/api/api.test.ts b/apps/web/src/server/modules/api/api.test.ts
+index 299455d..dc513ca 100644
+--- a/apps/web/src/server/modules/api/api.test.ts
++++ b/apps/web/src/server/modules/api/api.test.ts
+@@ -377,6 +377,20 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
+       expect((await call(t, "PATCH", `/rechnungen/${id}`, { propertyRetention: "true" })).status).toBe(400);
+     });
+ 
++    it("erlaubt die §-24-Durchschnittssätze 7,8 % und 5,5 % an einer Ausgangsrechnung", async () => {
++      const t = await token(["rechnungen:entwuerfe"]);
++      const created = await call(t, "POST", "/rechnungen", draft({
++        lines: [
++          { description: "Holz", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 780 },
++          { description: "Strauch", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 550 },
++        ],
++      }));
++      expect(created.status).toBe(201);
++      const invoice = schemas.invoiceSchema.parse(created.json);
++      expect(invoice).toMatchObject({ net: 20_000, tax: 1_330, gross: 21_330 });
++      expect(invoice.lines.map((line) => line.taxRate)).toEqual([780, 550]);
++    });
++
+     it("kennt keine gegliederten Nummern (#2259), erhält aber den Schalter aus Haben bei PATCH", async () => {
+       const t = await token(["rechnungen:entwuerfe"]);
+       expect((await call(t, "POST", "/rechnungen", draft({ groupedNumbering: true }))).status).toBe(400);
+@@ -944,13 +958,13 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
+       expect(unknown.json!.error!.message).toMatch(/Kontakt/);
+       expect((await call(t, "POST", "/rechnungen", draft({ advanceType: "teilleistung" }))).status).toBe(400);
+       expect((await call(t, "POST", "/rechnungen", draft({ lines: [] }))).status).toBe(400);
+-      const badLine = await call(t, "POST", "/rechnungen", draft({ lines: [{ description: "x", quantity: 1.5, unit: "Stk.", unitPrice: 100, taxRate: 19 }] }));
++      const badLine = await call(t, "POST", "/rechnungen", draft({ lines: [{ description: "x", quantity: 1.5, unit: "Stk.", unitPrice: 100, taxRate: 1600 }] }));
+       expect(badLine.status).toBe(400);
+       expect((badLine.json!.error as unknown as { issues: { path: string }[] }).issues.map((i) => i.path)).toEqual(
+         expect.arrayContaining(["lines.0.quantity", "lines.0.taxRate"]),
+       );
+       // Auch die Meldungen von Zod selbst auf Deutsch
+-      expect(badLine.json!.error!.message).toContain("lines.0.taxRate: Ungültige Option: erwartet eine von 1900|700|0");
++      expect(badLine.json!.error!.message).toContain("lines.0.taxRate: Ungültige Option: erwartet eine von 1900|700|0|780|550");
+     });
+ 
+     it("liest nur mit rechnungen:lesen und schreibt nichts", async () => {
+diff --git a/apps/web/src/server/modules/datenimport/external-schema.ts b/apps/web/src/server/modules/datenimport/external-schema.ts
+index e2b3db1..80595ab 100644
+--- a/apps/web/src/server/modules/datenimport/external-schema.ts
++++ b/apps/web/src/server/modules/datenimport/external-schema.ts
+@@ -77,6 +77,8 @@ export const externalInvoiceSchema = z.strictObject({
+ const taxCodes = [
+   "USt19",
+   "USt7",
++  "USt78",
++  "USt55",
+   "USt0",
+   "frei",
+   "RC",
+diff --git a/apps/web/src/server/modules/rechnungen/invoice-drafts.ts b/apps/web/src/server/modules/rechnungen/invoice-drafts.ts
+index 68a99d0..ec44b98 100644
+--- a/apps/web/src/server/modules/rechnungen/invoice-drafts.ts
++++ b/apps/web/src/server/modules/rechnungen/invoice-drafts.ts
+@@ -10,6 +10,7 @@ import {
+   totalsFromTaxes,
+   type InvoiceCalculation,
+   type PriceMode,
++  type TaxRate,
+   type TaxTreatment,
+   type UnitLabel,
+   zahlungsVorgabe,
+@@ -71,7 +72,7 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
+   quantity: line.quantity,
+   unit: line.unit as UnitLabel,
+   unitPrice: line.unitPrice,
+-  taxRate: line.taxRate as 1900 | 700 | 0,
++  taxRate: line.taxRate as TaxRate,
+   kost1Id: line.kost1Id,
+   kost2Id: line.kost2Id,
+   discount: discountFromColumns(line.discountPercent, line.discountAmount),
+diff --git a/apps/web/src/server/modules/rechnungen/quotes.ts b/apps/web/src/server/modules/rechnungen/quotes.ts
+index 7d834c3..2bc057a 100644
+--- a/apps/web/src/server/modules/rechnungen/quotes.ts
++++ b/apps/web/src/server/modules/rechnungen/quotes.ts
+@@ -7,6 +7,8 @@ import {
+   planProblem,
+   quoteLineKindProblem,
+   QUOTE_VALID_DAYS,
++  type PriceMode,
++  type TaxRate,
+   type UnitLabel,
+   quoteInvoiceProblem,
+   finalAbschlaege,
+@@ -211,7 +213,7 @@ function abschlagPosition(quote: Quote, lines: QuoteLine[], choices: number[]) {
+     quantity: 1000,
+     unit: "Psch." as UnitLabel,
+     unitPrice: 0,
+-    taxRate: (main?.rate ?? 0) as 1900 | 700 | 0,
++    taxRate: (main?.rate ?? 0) as TaxRate,
+   };
+ }
+ 
+@@ -223,7 +225,7 @@ const positionAus = (line: Omit<QuoteLine, "net">) => ({
+   quantity: line.quantity,
+   unit: line.unit as UnitLabel,
+   unitPrice: line.unitPrice,
+-  taxRate: line.taxRate as 1900 | 700 | 0,
++  taxRate: line.taxRate as TaxRate,
+   ...lineDiscountOf(line),
+   ...arbeitskostenFelder(line),
+   ...lineLayout(line),
+diff --git a/apps/web/src/server/modules/stammdaten/articles.ts b/apps/web/src/server/modules/stammdaten/articles.ts
+index c5a3a5a..2b7d537 100644
+--- a/apps/web/src/server/modules/stammdaten/articles.ts
++++ b/apps/web/src/server/modules/stammdaten/articles.ts
+@@ -52,7 +52,7 @@ export const articleInputSchema = z.object({
+   /** Feste oder eigene Einheit (#748); ob es sie gibt, prüft assertKnownUnit beim Speichern */
+   unit: z.string().trim().min(1, "Einheit fehlt").max(UNIT_LABEL_MAX),
+   unitPrice: inCents(z.int()),
+-  taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0)])),
++  taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0), z.literal(780), z.literal(550)])),
+   /** Preis inklusive Umsatzsteuer; beim Einfügen in eine Rechnung mit anderem Preismodus umgerechnet */
+   priceIncludesTax: z.boolean().default(false),
+   /** Vorgabe für die Position: Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712) */
+diff --git a/packages/core/src/invoice-24.test.ts b/packages/core/src/invoice-24.test.ts
+new file mode 100644
+index 0000000..74c5155
+--- /dev/null
++++ b/packages/core/src/invoice-24.test.ts
+@@ -0,0 +1,54 @@
++import { describe, expect, it } from "vitest";
++import { computeInvoiceTotals, invoiceLineInputSchema, TAX_RATES } from "./invoice.ts";
++import { kennzahlenAusJournal } from "./journal-kennzahlen.ts";
++import { invoicePosting, revenueTaxCode, vatRate } from "./posting.ts";
++import { TAX_TREATMENTS } from "./treatment.ts";
++
++const position = (taxRate: 780 | 550, unitPrice = 100_000) => ({ quantity: 1000, unitPrice, taxRate });
++
++describe("§ 24 UStG bei Ausgangsrechnungen", () => {
++  it("erlaubt 7,8 % und 5,5 % an einer Position und lehnt andere eigene Sätze ab", () => {
++    expect(TAX_RATES).toEqual([1900, 700, 0, 780, 550]);
++    for (const taxRate of [780, 550]) {
++      const input = { description: "Holz", quantity: 1000, unit: "Stk.", unitPrice: 100_000, taxRate };
++      expect(invoiceLineInputSchema.safeParse(input).success).toBe(true);
++    }
++    const zuWenig = { description: "Holz", quantity: 1000, unit: "Stk.", unitPrice: 100_000, taxRate: 1600 };
++    expect(invoiceLineInputSchema.safeParse(zuWenig).success).toBe(false);
++  });
++
++  it("postet 7,8 % auf die 19-%-Konten und 5,5 % auf die 7-%-Konten, je mit eigenem Steuerschlüssel", () => {
++    const totals = computeInvoiceTotals([position(780), position(550)]);
++    const lines = invoicePosting(totals, "SKR03", "soll", "regulaer");
++    expect(lines).toEqual([
++      { account: "1400", debit: 213_300, credit: 0, taxCode: null },
++      { account: "8400", debit: 0, credit: 100_000, taxCode: "USt78" },
++      { account: "1776", debit: 0, credit: 7_800, taxCode: "USt78" },
++      { account: "8300", debit: 0, credit: 100_000, taxCode: "USt55" },
++      { account: "1771", debit: 0, credit: 5_500, taxCode: "USt55" },
++    ]);
++    expect(lines.reduce((sum, line) => sum + line.debit, 0)).toBe(lines.reduce((sum, line) => sum + line.credit, 0));
++  });
++
++  it("ordnet 7,8 % der 19-%- und 5,5 % der 7-%-Konto zu", () => {
++    expect(revenueTaxCode(780, "regulaer")).toBe("USt78");
++    expect(revenueTaxCode(550, "regulaer")).toBe("USt55");
++    expect(vatRate(780)).toBe(1900);
++    expect(vatRate(550)).toBe(700);
++  });
++
++  it("meldet die Sätze in Kz 81 bzw. 86 mit der richtigen Steuer", () => {
++    const totals = computeInvoiceTotals([position(780), position(550)]);
++    const lines = invoicePosting(totals, "SKR03", "soll", "regulaer");
++    expect(kennzahlenAusJournal("SKR03", "soll", [lines])).toMatchObject({
++      kz81: 100_000,
++      tax81: 7_800,
++      kz86: 100_000,
++      tax86: 5_500,
++    });
++  });
++
++  it("lässt die reguläre Behandlung beide Sätze zu", () => {
++    expect(TAX_TREATMENTS.regulaer.rates).toEqual(expect.arrayContaining([780, 550]));
++  });
++});
+\ No newline at end of file
+diff --git a/packages/core/src/invoice.ts b/packages/core/src/invoice.ts
+index 41de8a6..868846f 100644
+--- a/packages/core/src/invoice.ts
++++ b/packages/core/src/invoice.ts
+@@ -7,7 +7,11 @@ import { discountBasis, discountedLineAmount, netOf, splitDocumentDiscount, type
+ /** Mengen als ganze Tausendstel: 152 Std. = 152000, 0,5 Tage = 500. */
+ export type Millis = Einheit<"Millis">;
+ 
+-export const TAX_RATES = [1900, 700, 0] as const;
++/**
++ * Steuersätze in Basispunkten. 780 (7,8 %) und 550 (5,5 %) sind die Durchschnittssätze des § 24 UStG für landwirtschaftliche
++ * und forstwirtschaftliche Betriebe; sie gelten auch bei Ausgangsrechnungen (#689).
++ */
++export const TAX_RATES = [1900, 700, 0, 780, 550] as const;
+ 
+ /** Unterstützte Steuersätze in Basispunkten */
+ export type TaxRate = (typeof TAX_RATES)[number];
+diff --git a/packages/core/src/journal-kennzahlen.ts b/packages/core/src/journal-kennzahlen.ts
+index 2d93b77..89c7771 100644
+--- a/packages/core/src/journal-kennzahlen.ts
++++ b/packages/core/src/journal-kennzahlen.ts
+@@ -78,6 +78,8 @@ interface Ziel {
+ const BEMESSUNG: Record<string, Ziel> = {
+   USt19: { feld: "kz81", seite: "haben" },
+   USt7: { feld: "kz86", seite: "haben" },
++  USt78: { feld: "kz81", seite: "haben" },
++  USt55: { feld: "kz86", seite: "haben" },
+   USt0: { feld: "kz87", seite: "haben" },
+   RC: { feld: "kz21", seite: "haben" },
+   RC13bBau: { feld: "kz60", seite: "haben" },
+diff --git a/packages/core/src/posting-tax-code.ts b/packages/core/src/posting-tax-code.ts
+index 68e18b4..126c631 100644
+--- a/packages/core/src/posting-tax-code.ts
++++ b/packages/core/src/posting-tax-code.ts
+@@ -1,7 +1,8 @@
+ /**
+  * Steuerschlüssel einer Buchungszeile, mit Kennzahl der Voranmeldung: USt19 (Kz 81), USt7 (86), USt0 (87, Photovoltaik nach
+- * § 12 Abs. 3 UStG, #3407), frei (0 % ohne Kennzahl: freie Buchung, Rechnungen von vor #3407 und aus der Vorgänger-Buchhaltung),
+- * RC (21), RC13bBau (60, Bauleistung im Inland als Leistender), Drittland (45), Steuerfrei (48), KU (Kleinunternehmer), VSt19/VSt7 (66), keineVSt,
++ * § 12 Abs. 3 UStG, #3407), USt78/USt55 (§ 24 UStG, Durchschnittssatz Land-/Forstwirtschaft), frei (0 % ohne Kennzahl: freie
++ * Buchung, Rechnungen von vor #3407 und aus der Vorgänger-Buchhaltung), RC (21), RC13bBau (60, Bauleistung im Inland als
++ * Leistender), Drittland (45), Steuerfrei (48), KU (Kleinunternehmer), VSt19/VSt7 (66), keineVSt,
+  * RC13bEU (46/47), RC13bDrittland (84/85), RC13bInland (84/85, Bauleistung im Inland als Empfänger), VSt13b (67), IGL (41, innergemeinschaftliche Lieferung),
+  * Ausfuhr (43), SteuerfreiVSt (43, § 4 Nr. 2 bis 7), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer),
+  * VSt16/VSt5 (66, Vorsteuer 1.7.–31.12.2020, § 28 UStG), VStAndere (66, Vorsteuer zu einem eigenen Satz am Eingangsbeleg,
+@@ -10,6 +11,8 @@
+ export type TaxCode =
+   | "USt19"
+   | "USt7"
++  | "USt78"
++  | "USt55"
+   | "USt0"
+   | "frei"
+   | "RC"
+diff --git a/packages/core/src/posting.ts b/packages/core/src/posting.ts
+index b3c853c..1d10714 100644
+--- a/packages/core/src/posting.ts
++++ b/packages/core/src/posting.ts
+@@ -75,15 +75,20 @@ export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "reg
+   }
+   if (rate === 1900) return "USt19";
+   if (rate === 700) return "USt7";
++  // § 24 UStG: Durchschnittssatz der Landwirtschaft (7,8 %) bzw. der Forstwirtschaft (5,5 %)
++  if (rate === 780) return "USt78";
++  if (rate === 550) return "USt55";
+   // Regulär zu 0 % ist der Nullsatz für Photovoltaik nach § 12 Abs. 3 UStG, Kz 87 (#3407)
+   if (rate === 0) return "USt0";
+   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
+ }
+ 
+-/** Steuersatz mit eigenem Umsatzsteuer- und Vorsteuerkonto */
+-export function vatRate(rate: BasisPoints): Exclude<TaxRate, 0> {
++/** Steuersatz mit eigenem Umsatzsteuer- und Vorsteuerkonto; 7,8 % und 5,5 % laufen auf die Konten von 19 % bzw. 7 % */
++export function vatRate(rate: BasisPoints): 1900 | 700 {
+   if (rate === 1900) return 1900;
+   if (rate === 700) return 700;
++  if (rate === 780) return 1900;
++  if (rate === 550) return 700;
+   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
+ }
+ 
+diff --git a/packages/core/src/tax-rate.ts b/packages/core/src/tax-rate.ts
+index 3211515..3fbe476 100644
+--- a/packages/core/src/tax-rate.ts
++++ b/packages/core/src/tax-rate.ts
+@@ -2,9 +2,10 @@ import type { BasisPoints } from "./money.ts";
+ import { formatPercent, parsePercent } from "./skonto.ts";
+ 
+ /*
+- * Steuersatz am Eingangsbeleg (#696): die Vorgaben, die zum Leistungsdatum galten, und ein eigener Satz von 0,01 bis 25 %,
++ * Vorgaben, die zum Leistungsdatum galten, und ein eigener Satz von 0,01 bis 25 %,
+  * etwa der Durchschnittssatz eines Land- oder Forstwirts nach § 24 UStG (7,8 % seit 2025, Forstwirtschaft 5,5 %).
+- * Ausgangsrechnungen, Kassenbuch, Direktbuchung, Dauerbelege und Importe bleiben vorerst bei 19, 7 und 0 % (#2171).
++ * Bei Ausgangsrechnungen sind 7,8 % und 5,5 % zusätzlich als feste Sätze wählbar (#689); das Feld bleibt für einen
++ * eigenen Satz bis 25 % erhalten.
+  */
+ 
+ /** Art einer Vorgabe; sie gibt der Zeile in der Auswahl ihren Namen */
+diff --git a/packages/core/src/treatment.test.ts b/packages/core/src/treatment.test.ts
+index 25a66ca..3ef0261 100644
+--- a/packages/core/src/treatment.test.ts
++++ b/packages/core/src/treatment.test.ts
+@@ -12,7 +12,7 @@ import {
+ 
+ // #2557: Die Aufrufer fragen diese Eigenschaften ab statt „regulaer“ zu vergleichen; die Tabelle hält den heutigen Stand fest
+ describe("Eigenschaften je Behandlung", () => {
+-  it("nur „regulaer“ weist Steuer aus, schuldet sie und lässt 19 %, 7 % und 0 % zu", () => {
++  it("nur „regulaer“ weist Steuer aus, schuldet sie und lässt 19 %, 7 %, 0 %, 7,8 % und 5,5 % zu", () => {
+     const eigenschaften = Object.fromEntries(
+       TAX_TREATMENT_KEYS.map((key) => {
+         const { showsVat, vatPayable, rates, category, note } = TAX_TREATMENTS[key];
+@@ -21,7 +21,7 @@ describe("Eigenschaften je Behandlung", () => {
+     );
+     const ohneSteuer = { showsVat: false, vatPayable: false, rates: [0], fixedRate: 0, hasNote: true };
+     expect(eigenschaften).toEqual({
+-      regulaer: { showsVat: true, vatPayable: true, rates: [1900, 700, 0], fixedRate: null, category: null, hasNote: false },
++      regulaer: { showsVat: true, vatPayable: true, rates: [1900, 700, 0, 780, 550], fixedRate: null, category: null, hasNote: false },
+       reverse_charge: { ...ohneSteuer, category: "AE" },
+       bauleistung_13b: { ...ohneSteuer, category: "AE" },
+       drittland: { ...ohneSteuer, category: "O" },

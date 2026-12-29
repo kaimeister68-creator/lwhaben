@@ -12,6 +12,7 @@ import type {
   TaxTreatment,
   OutgoingTaxDetails,
   TaxBreakdown,
+  TaxRate,
   VatTerritory,
 } from "@haben/core";
 import type { ReactNode, RefObject } from "react";
@@ -228,5 +229,5 @@ export type InvoiceEditorProps = {
    */
   attachments?: (aufklappen: Aufklappen, stand: EntwurfsStand, lieferschein: LieferscheinBezug | null) => ReactNode;
   /** Nur ältere Korrekturentwürfe einer Schlussrechnung behalten ihre übernommenen Abzüge */
-  keptDeductions?: { description: string; quantity: number; unit: string; unitPrice: number; taxRate: 1900 | 700 | 0; deductionOf: string }[];
+  keptDeductions?: { description: string; quantity: number; unit: string; unitPrice: number; taxRate: TaxRate; deductionOf: string }[];
 };

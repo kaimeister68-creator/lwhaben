@@ -22,6 +22,7 @@ import {
   type Discount,
   type InvoiceLineInput,
   type QuoteLineKind,
+  type TaxRate,
 } from "@haben/core";
 import type { ArticleOption } from "../components/ArticleCombobox.tsx";
 import { mitWertenAus, ohnePflichtwerte, ohneVorgabe, vergleichbar } from "./pflichtfelder.ts";
@@ -37,7 +38,7 @@ export interface LineState extends PositionsKostenstellen {
   quantity: string;
   unit: string;
   unitPrice: string;
-  taxRate: 1900 | 700 | 0;
+  taxRate: TaxRate;
   /** Positionsrabatt wie eingegeben, „10 %“ oder „50,00“ */
   discount: string;
   /** Beim Einfügen übernommener Betrag je Einheit, bis der Rabatt von Hand geändert wird. */
@@ -230,7 +231,7 @@ export function toLineState(line: EditorLine): LineState {
 }
 
 /** Leere Zeile mit Einheit und Satz der letzten */
-export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => ({
+export const emptyLine = (unit: string, taxRate: TaxRate): LineState => ({
   key: newLineKey(),
   description: "",
   detail: "",

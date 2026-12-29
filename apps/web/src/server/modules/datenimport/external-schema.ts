@@ -77,6 +77,8 @@ export const externalInvoiceSchema = z.strictObject({
 const taxCodes = [
   "USt19",
   "USt7",
+  "USt78",
+  "USt55",
   "USt0",
   "frei",
   "RC",

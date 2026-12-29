@@ -1,4 +1,10 @@
-import { type Arbeitsanteil, type Discount, parseEuro, parseQuantity } from "@haben/core";
+import {
+  type Arbeitsanteil,
+  type Discount,
+  parseEuro,
+  parseQuantity,
+  type TaxRate,
+} from "@haben/core";
 import type { ReactNode } from "react";
 import {
   emptyLine,
@@ -25,7 +31,7 @@ import { KindTag } from "./QuoteLines.tsx";
 export type { LineState } from "../lib/editor-lines.ts";
 
 // Serie und direkte Auftragsbestätigung teilen die Position. Einen Positionsrabatt gibt es nur im Auftrag.
-export type Rate = 1900 | 700 | 0;
+export type Rate = TaxRate;
 
 export type RecurringLine = PositionsKostenstellen & {
   description: string;
