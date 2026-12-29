@@ -1,5 +1,5 @@
 import type { BasisPoints, Cents } from "./money.ts";
-import { formatRate, type InvoiceTotals, type TaxRate } from "./invoice.ts";
+import { formatRate, type InvoiceTotals } from "./invoice.ts";
 import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
 import { fixedRate, type TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";

@@ -379,12 +379,17 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
 
     it("erlaubt die §-24-Durchschnittssätze 7,8 % und 5,5 % an einer Ausgangsrechnung", async () => {
       const t = await token(["rechnungen:entwuerfe"]);
-      const created = await call(t, "POST", "/rechnungen", draft({
-        lines: [
-          { description: "Holz", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 780 },
-          { description: "Strauch", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 550 },
-        ],
-      }));
+      const created = await call(
+        t,
+        "POST",
+        "/rechnungen",
+        draft({
+          lines: [
+            { description: "Holz", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 780 },
+            { description: "Strauch", quantity: 1000, unit: "Stk.", unitPrice: 10_000, taxRate: 550 },
+          ],
+        }),
+      );
       expect(created.status).toBe(201);
       const invoice = schemas.invoiceSchema.parse(created.json);
       expect(invoice).toMatchObject({ net: 20_000, tax: 1_330, gross: 21_330 });
@@ -958,7 +963,12 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(unknown.json!.error!.message).toMatch(/Kontakt/);
       expect((await call(t, "POST", "/rechnungen", draft({ advanceType: "teilleistung" }))).status).toBe(400);
       expect((await call(t, "POST", "/rechnungen", draft({ lines: [] }))).status).toBe(400);
-      const badLine = await call(t, "POST", "/rechnungen", draft({ lines: [{ description: "x", quantity: 1.5, unit: "Stk.", unitPrice: 100, taxRate: 1600 }] }));
+      const badLine = await call(
+        t,
+        "POST",
+        "/rechnungen",
+        draft({ lines: [{ description: "x", quantity: 1.5, unit: "Stk.", unitPrice: 100, taxRate: 1600 }] }),
+      );
       expect(badLine.status).toBe(400);
       expect((badLine.json!.error as unknown as { issues: { path: string }[] }).issues.map((i) => i.path)).toEqual(
         expect.arrayContaining(["lines.0.quantity", "lines.0.taxRate"]),

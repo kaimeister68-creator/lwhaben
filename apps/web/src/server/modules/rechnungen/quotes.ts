@@ -7,7 +7,6 @@ import {
   planProblem,
   quoteLineKindProblem,
   QUOTE_VALID_DAYS,
-  type PriceMode,
   type TaxRate,
   type UnitLabel,
   quoteInvoiceProblem,

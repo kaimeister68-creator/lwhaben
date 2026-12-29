@@ -1,10 +1,4 @@
-import {
-  type Arbeitsanteil,
-  type Discount,
-  parseEuro,
-  parseQuantity,
-  type TaxRate,
-} from "@haben/core";
+import { type Arbeitsanteil, type Discount, parseEuro, parseQuantity, type TaxRate } from "@haben/core";
 import type { ReactNode } from "react";
 import {
   emptyLine,
